@@ -1,2 +1,51 @@
 # EnglishMap
-Bilingual English self-study platform with adaptive weekly plans, listening practice and spaced review. Arabic and English. No paid API required.
+
+**Your English. Your Level. Your Path.**
+
+EnglishMap is a bilingual Arabic and English self-study app for English learners. It runs without an API key, paid model, build step or account.
+
+منصة مفتوحة المصدر لتعلم الإنجليزية ذاتيا من خلال تشخيص أولي وخطة أسبوعية ومراجعة للتعبيرات وتدريبات استماع وكتابة ومحادثة
+
+## Run locally
+
+From the repository root with Python 3 installed
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory web
+```
+
+Open [localhost](http://127.0.0.1:8080) and select العربية to switch language. Serve the contents of web/ on any static host for a device-local deployment. Only serve web/ and keep the repository root private on your web server.
+
+## Learn
+
+1. Pick a goal and daily study time. Complete the 38 objective items and two self-assessed tasks. The reading indicator is experimental and cannot certify a CEFR level.
+2. Start the seven-day plan. Keep a notebook and try a new situation after a unit.
+3. Check My phrases for scheduled retrieval and Progress for completed weeks.
+4. Explore 16 core units across A1–B2 and 24 transfer challenges with optional C1–C2 samples. Advanced samples are not full courses.
+5. Use the practice studio for conversation, writing and word recognition. An already installed, available browser LanguageModel can provide generated feedback. Otherwise the app uses guided scenarios and limited writing rules. Word matching is not a phonetic assessment.
+
+## Privacy and scope
+
+Static mode stores answers and drafts in localStorage on the current browser. Separate learners should use different browser profiles. Clearing site data deletes local progress. Microphone use is optional. Browser speech recognition may use an external vendor service. Voice recordings are not stored in the progress database. Opening external sources visits their respective sites.
+
+The optional Worker in worker.mjs is for deployments behind a trusted authentication gateway only. It trusts the gateway-supplied oai-authenticated-user-id header. Never expose it directly or trust browser-provided user IDs. The gateway must strip client identity headers and supply verified identity. Bind a D1 database as DB and apply the migration in drizzle/0000_progress.sql. The worker build embeds the client with hosted mode enabled. The hosted deployment manifest is deliberately excluded. Sync is optional and checks revisions before writes. There is no paid language model API in this repository.
+
+## Tests
+
+Use Node.js 24 with no npm dependencies
+
+```sh
+node validate.cjs
+node build.cjs
+node verify.mjs
+```
+
+The tests cover the learning flows, reading response patterns, weekly rollover, reviews, transfer tasks, audio ranges, asset integrity, account isolation and conflicting saves with local SQLite. Browser capabilities and real learner outcomes need separate verification.
+
+## Contribute
+
+Please test both languages. Include the learning objective, source attribution, accepted answer and a new scenario for each proposed activity. Never submit learner responses, contact details, keys or private site configuration. Report issues with fictional examples only.
+
+## License
+
+MIT for the software and original documentation. See [NOTICE.md](NOTICE.md) for audio attribution and third-party material. The project is independent of the referenced publishers.
