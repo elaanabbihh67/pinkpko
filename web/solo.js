@@ -17,6 +17,7 @@ function answerDrill(i,b,v){
  let d=currentTest(),k=slot(i,b)
  if(d.done[i]||d.round?.[k]!=null)return
  ;(d.round??={})[k]=v
+ let x=scheduleFor(d)[i][b];if(x.s<3)logCheck('drill',8*x.s+learningItem(d,x),v===0)
  save();let el=$('#step'+i+b)
  el.innerHTML=stepCheck(d,scheduleFor(d)[i][b],i,b)
 }

@@ -33,7 +33,7 @@ function entryCard(){
  return `<section class="panel dark entry"><div><small>EnglishMap • ${done?t('7 days','٧ أيام'):t('Diagnostic','تشخيص')}</small><h2>${done?t('Your weekly plan','خطتك الأسبوعية'):t('Where should you start?','تبدأ منين؟')}</h2><p>${done?aims()[d.goal]+' · '+d.time+t(' min daily',' دقيقة يوميا')+' · '+Object.keys(d.done).length+' / 7':t('38 questions and two practical tasks for a personal study plan','٣٨ سؤال ومهمتين عمليتين عشان نجهز خطة تناسبك')}</p>${d?bar(done?Object.keys(d.done).length:n,done?7:40):''}</div><div class="row">${btn(done?t('Open plan','افتح الخطة'):d?t('Resume','كمّل الاختبار')+' '+n+'/40':t('Full diagnostic','ابدأ الاختبار التشخيصي'),'beginQuiz()','cta')}${done?btn(t('Results','النتيجة'),"go('report')"):''}</div></section>`
 }
 function beginQuiz(){if(currentTest()?.verify?.length<8)return beginVerification();go(fullDone()?'weekplan':'placement')}
-function prefs(d){return field(t('Learning goal','هدف الدراسة'),'aim',aims().map((x,i)=>[i,x]),d?.goal??0)+field(t('Minutes per day','دقايق الدراسة يوميا'),'daily',[15,30,45,60].map(x=>[x,x]),d?.time??state.minutes)}
+function prefs(d){return field(t('Learning goal','هدف الدراسة'),'aim',aims().map((x,i)=>[i,x]),d?.goal??state.personal?.goal??0)+field(t('Minutes per day','دقايق الدراسة يوميا'),'daily',[15,20,30,45,60].map(x=>[x,x]),d?.time??state.personal?.time??state.minutes)}
 function launchExam(){
  state.exam={a:[],ears:[],self:[],written:'',goal:+$('#aim').value,time:+$('#daily').value,done:{},orders:Array.from({length:30},(_,i)=>{let x=i<24?[0,1,2,3]:[0,1,2];for(let n=x.length-1;n;n--){let j=Math.floor(Math.random()*(n+1));[x[j],x[n]]=[x[n],x[j]]}return x})}
  go('placement')
@@ -51,7 +51,7 @@ function placement(){
  if(n===32)return fullDone()?report():verificationPage()
  let k=n<24?Math.floor(n/8):n<30?3:n-26,q=items[n],p=probes[n-24]
  return `<section class="panel paper stack exam"><div class="row between"><h2>${areas()[k]}</h2><bdi>${n+1} / 40</bdi></div>${bar(n,40)}
- ${n<30?`<h3 dir="${q?'ltr':'auto'}">${q?q[0]:t(p[2],p[3])}</h3>${p?`<small>VOA Learning English • ${p[1]} s</small><audio controls id="examAudio" src="check/${n-24}.mp3" onended="this.dataset.finished=1;$('#notice').textContent=''"></audio><p id="notice" role="status">${t('Listen to the end before answering','اسمع المقطع للآخر قبل ما تختار')}</p>`:''}<div class="choices" dir="ltr">${d.orders[n].map((v,i)=>btn('<b>'+('ABCD'[i])+'</b> '+(q?q[v+1]:p[4][v]),'answerFull('+n+','+v+')')).join('')}</div>`:production(n)}<div>${btn(t('Save and exit','احفظ واخرج'),"go('home')",'chip')}</div></section>`
+ ${n<30?`<h3 dir="${q?'ltr':'auto'}">${q?q[0]:t(p[2],p[3])}</h3>${p?`${externalProbe(n-24,'examAudio','notice')}`:''}<div class="choices" dir="ltr">${d.orders[n].map((v,i)=>btn('<b>'+('ABCD'[i])+'</b> '+(q?q[v+1]:p[4][v]),'answerFull('+n+','+v+')')).join('')}</div>`:production(n)}<div>${btn(t('Save and exit','احفظ واخرج'),"go('home')",'chip')}</div></section>`
 }
 function production(n){
  let w=n===30,d=currentTest(),rubric=w?
@@ -88,7 +88,7 @@ function report(){
  ${profile(d)}
  <section class="panel"><h3>${t('Skill profile','نتيجتك في كل مهارة')}</h3>${d.scores.map((s,k)=>`${k===4?'<h3>'+t('Self-assessment • used for priorities only','تقييم ذاتي • لترتيب الأولويات فقط')+'</h3>':''}<div class="row between"><b>${areas()[k]}</b><bdi>${k>=4&&!d.self[k-4]?t('Needs support','محتاج دعم'):s+' / '+denom(d,k)}</bdi></div>${bar(s,denom(d,k))}`).join('')}
  ${d.written?'<details><summary>'+t('Your email','رسالتك')+'</summary><p dir="ltr">'+e(d.written)+'</p></details>':''}</section>
- <section class="panel"><h3>${t('Answer review','مراجعة الإجابات')}</h3>${d.a.concat(d.ears).map((v,i)=>{let q=items[i],p=probes[i-24],opts=q?q.slice(1,5):p[4];return `<details><summary>${i+1} · ${areas()[Math.floor(i/8)]} · ${v===0?t('Correct','صح'):t('Review','راجع')}</summary><p dir="auto">${q?q[0]:t(p[2],p[3])}</p>${p?'<audio controls preload="none" src="check/'+(i-24)+'.mp3"></audio>':''}<p>${t('Your answer','إجابتك')} • <bdi>${opts[v]}</bdi></p><bdi>${opts[0]}</bdi><p>${q?t(q[5],q[6]):t(p[5],p[6])}</p></details>`}).join('')}</section>
+ <section class="panel"><h3>${t('Answer review','مراجعة الإجابات')}</h3>${d.a.concat(d.ears).map((v,i)=>{let q=items[i],p=probes[i-24],opts=q?q.slice(1,5):p[4];return `<details><summary>${i+1} · ${areas()[Math.floor(i/8)]} · ${v===0?t('Correct','صح'):t('Review','راجع')}</summary><p dir="auto">${q?q[0]:t(p[2],p[3])}</p>${p?'<a target="_blank" rel="noopener" href="'+clips[p[0]].source+'">VOA • '+p[1]+' s ↗</a>':''}<p>${t('Your answer','إجابتك')} • <bdi>${opts[v]}</bdi></p><bdi>${opts[0]}</bdi><p>${q?t(q[5],q[6]):t(p[5],p[6])}</p></details>`}).join('')}</section>
  <details class="panel"><summary>${t('Retake diagnostic','إعادة الاختبار')}</summary><p>${t('This clears your report, draft, plan and previous weeks. Questions repeat.','ده هيمسح النتيجة والمسودة وكل الأسابيع السابقة والأسئلة هتتكرر')}</p>${btn(t('Clear and start again','امسح وابدأ من جديد'),"delete state.exam;go('placement')")}</details></div>`
 }
 const contexts=[
@@ -131,13 +131,13 @@ function toggleDay(i){
  if(d.done[i])delete d.done[i];else{
  let scores=dayResults(d,i)
  if(scores.some(v=>v==null)){$('#msg'+i).textContent=t('Complete both checks above first','كمّل التحقق من المهارتين فوق الأول');return}
- ;(d.dayScores??={})[i]=scores;d.done[i]=true
+ ;(d.dayScores??={})[i]=scores;d.done[i]=true;markActivity()
  }
  go('weekplan')
 }
 function weekplan(){
  if(!fullDone())return placement()
- let d=currentTest(),days=scheduleFor(d),nextDay=days.findIndex((_,i)=>!d.done[i]),block=d.time/3
+ let d=currentTest(),days=scheduleFor(d),nextDay=days.findIndex((_,i)=>!d.done[i]),block=Math.floor(d.time/3)
  return `<div class="paper stack"><section class="panel dark"><small>${t('Week ','الأسبوع ')}${weekNo(d)} • ${aims()[d.goal]} • ${7*d.time} ${t('minutes this week','دقيقة في الأسبوع')}</small><h2>${nextDay<0?t('Week complete','خلصت الأسبوع'):t('Continue • Day ','كمّل يوم ')+(nextDay+1)}</h2><p>${t('Extra sessions for','تدريب إضافي على')} ${d.ranking.slice(0,2).map(i=>areas()[i]).join(' + ')} • ${Object.keys(d.done).length} / 7</p>${bar(Object.keys(d.done).length,7)}${btn(t('Diagnostic report','تقرير الاختبار'),"go('report')")}</section>
  ${weekFeedback(d)}${courseCard()}
  ${nextDay<0?'<section class="panel warm"><h3>'+t('Ready for the next week?','جاهز للأسبوع الجاي؟')+'</h3><p>'+t('Your answers and self-checks guide the next week. Earlier exercises may return for review.','هنرتب الأسبوع حسب إجاباتك وتقييمك لنفسك وبعض التدريبات هتتكرر للمراجعة')+'</p>'+btn(t('Start next week','ابدأ الأسبوع الجاي'),'rollWeek()','cta')+'</section>':''}

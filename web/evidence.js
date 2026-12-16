@@ -30,7 +30,10 @@ function verifyOne(i,v){
  let d=currentTest()
  if(i!==d.verify.length||i>=8||!d.vorder[i].includes(v))return
  d.verify.push(v)
- if(i===7){evaluateFull(d);go('report')}else go('verificationPage')
+ if(i===7){evaluateFull(d)
+ if(state.personal)Object.assign(state.personal,{focus:priority(),goal:d.goal,time:d.time,...(d.readingBand?{level:levels.indexOf(d.readingBand)}:{})})
+ if(!todayPlan()?.step)delete state.daily
+ go('report')}else go('verificationPage')
 }
 function readingTitle(d){
  if(!hasEvidence(d))return t('Cross-check pending','محتاج تحقق إضافي')

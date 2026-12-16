@@ -66,7 +66,7 @@ async function askCoach(){
  let answer=await browserTutor(input,mode)
  if(token!==seq)return
  pendingCoach=false
- if(mode){lastWriting=v;writingFeedback=answer}
+ if(mode){trackWriting(v);lastWriting=v;writingFeedback=answer}
  else{dialogue.push({v,reply:answer||sc[4+dialogue.length%4],ai:!!answer});coachDraft=''}
  render()
 }

@@ -52,6 +52,7 @@ function gradePhrase(i,v,review=false,now=Date.now()){
  d.due=now+(ok?[1,3,7,14,30][Math.min(d.reps,4)]*86400000:600000)
  d.reviewed=now
  }else{d.attempts=(d.attempts||0)+1;d.passed=ok;if(!ok)d.errors=(d.errors||0)+1}
+ logCheck('phrase',i,ok)
  save();render()
 }
 function phraseField(u,review){
@@ -62,6 +63,7 @@ function courseLesson(){
  let u=syllabus[courseIndex],d=courseData(u.i),previous=syllabus[u.i-1]
  return `<div class="paper stack"><div class="row between">${btn(t('All units','كل الوحدات'),'openCourse('+u.level+')','chip')}<bdi>${levels[u.level]} • ${u.i%4+1} / 4</bdi></div>
  <section class="panel dark"><small>${t('Your goal','هدفك')}</small><h2>${courseTitle(u)}</h2>${bar(d.done?3:d.passed?2:d.source?1:0,3)}</section>
+ ${explainUnit(u)}
  ${previous&&!courseData(previous.i).done?'<details><summary>'+t('Need an easier start?','محتاج تبدأ بخطوة أسهل؟')+'</summary>'+btn(courseTitle(previous),'beginUnit('+previous.i+')')+'</details>':''}
  <section class="panel"><h3>${t('1 • Explore an example','١ • شوف مثال')}</h3><p>${t('Choose a related activity or use the example below. Some activities extend the topic.','اختار نشاط من الوحدة أو استخدم المثال اللي تحت وبعض الأنشطة للتوسع')}</p>
  ${u.ids.map(id=>{let x=by(id);return '<div class="row between">'+btn(label(x),"openSourceTask('"+id+"')",'chip')+'<small>'+x.r.channel+(state.work[id]==='ok'?' ✓':'')+'</small></div>'}).join('')}
@@ -74,7 +76,7 @@ function openSourceTask(id){state.courseBack=courseIndex;courseData(courseIndex)
 function finishCourseUnit(){
  let d=courseData(courseIndex)
  if(!d.passed||!/[a-z]{2}/i.test(d.draft||'')){$('#courseMsg').textContent=t('Write a response in English first','اكتب ردك بالإنجليزي الأول');return}
- d.done=true;d.due??=Date.now()+86400000;save();go('reviewDeck')
+ d.done=true;d.doneAt=dayKey();markActivity();d.due??=Date.now()+86400000;save();go('reviewDeck')
 }
 const dueLabel=d=>new Date(d.due).toLocaleString(state.ar?'ar-EG':'en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 function reviewDeck(){

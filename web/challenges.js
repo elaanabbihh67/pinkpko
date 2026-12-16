@@ -26,7 +26,7 @@ let testSlot=0
 function openChallenge(i){testSlot=i;go('transfer')}
 function scoreTransfer(v){
  let a=(state.transfer??={})[testSlot]??={tries:0}
- a.tries++;a.first??=v===0;a.selected=v;save();render()
+ a.tries++;a.first??=v===0;a.selected=v;logCheck('challenge',testSlot,v===0);save();render()
 }
 function transfer(){
  let [l,title,q,key,b,c,why,use]=challengesPlus[testSlot],a=(state.transfer??={})[testSlot]??={tries:0}
