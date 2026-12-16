@@ -16,6 +16,14 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 
 Open [localhost](http://127.0.0.1:8080) and select العربية to switch language. Serve the contents of web/ on any static host for a device-local deployment. Only serve web/ and keep the repository root private on your web server.
 
+## Daily sessions
+
+Choose your goal, skill, interest and time or start with a diagnostic. Resume today's five steps from Home. Practice includes short plans for interviews, travel, hotels, meetings and exams. Save phrases from the video library and retry missed checks from Practice. Progress distinguishes self-reviewed work from correct choices.
+
+This public edition links the six diagnostic listening tasks to VOA lesson pages. Use the indicated time range in the original audio and confirm listening on return. The 15 practice clips are included locally. Embedded YouTube playback and captions depend on the publisher. Opening a video loads YouTube's player.
+
+في النسخة المفتوحة افتح رابط درس VOA واستمع للتوقيت المحدد في التسجيل الصوتي ثم ارجع للمنصة وأكد الاستماع لإكمال التشخيص
+
 ## Learn
 
 1. Pick a goal and daily study time. Complete the 38 objective items and two self-assessed tasks. The reading indicator is experimental and cannot certify a CEFR level.

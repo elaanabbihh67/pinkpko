@@ -23,9 +23,14 @@ Credit to [VOA Learning English](https://learningenglish.voanews.com/) for the o
 | web/clips/13.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-13-happy-birthday-william-shakespeare/3312239.html | 42.3–54.8 |
 | web/clips/14.mp3 | https://learningenglish.voanews.com/amp/lets-learn-english-lesson-14-how-about-this/3323771.html | 57.1–71.8 |
 | web/clips/15.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-15-i-love-people-watching/3343720.html | 82–91 |
-| web/check/0.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html | 25–28.5 |
-| web/check/1.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-9-is-it-cold/3261789.html | 49–66 |
-| web/check/2.mp3 | https://learningenglish.voanews.com/amp/lets-learn-english-lesson-4/3168920.html | 48–64.8 |
-| web/check/3.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-12-meet-my-family/3301733.html | 73–86 |
-| web/check/4.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-6-where-is-the-gym/3225958.html | 40–54.7 |
-| web/check/5.mp3 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html | 26–39 |
+
+The six diagnostic excerpts are referenced by source and audio timestamp only. Open the linked recordings to listen.
+
+| Question | Source | Seconds |
+|---|---|---|
+| 1 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html | 25–28.5 |
+| 2 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-9-is-it-cold/3261789.html | 49–66 |
+| 3 | https://learningenglish.voanews.com/amp/lets-learn-english-lesson-4/3168920.html | 48–64.8 |
+| 4 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-12-meet-my-family/3301733.html | 73–86 |
+| 5 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-6-where-is-the-gym/3225958.html | 40–54.7 |
+| 6 | https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html | 26–39 |

@@ -1,7 +1,7 @@
 const crypto=require('crypto').webcrypto,fs=require('fs'),assert=require('assert'),els={}
 global.document={documentElement:{},querySelector:s=>els[s]??={value:''}}
 global.window={};global.scrollTo=()=>{}
-eval(['web/data.js','web/content.js','web/studio.js','web/check.js','web/evidence.js','web/placement.js','web/solo.js','web/course.js','web/challenges.js','web/account.js','web/coach.js','web/app.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
+eval(['web/data.js','web/content.js','web/studio.js','web/check.js','web/evidence.js','web/placement.js','web/solo.js','web/course.js','web/challenges.js','web/account.js','web/coach.js','web/daily.js','web/app.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
 assert.equal(new Set(units.map(u=>u.id)).size,32)
 assert.equal(new Set(units.map(u=>u.yt)).size,13)
 assert.equal(units.filter(u=>u.time!=='-').length,26)
@@ -38,7 +38,7 @@ for(let mask=0;mask<64;mask++){
 freshCheck();go('diagnose')
 let el=$('#probe');el.dataset={};recordCheck(0,1);assert.equal(state.diagnostic.answers.length,0)
 for(let i=0;i<6;i++){
-assert(fs.statSync('web/check/'+i+'.mp3').size>500)
+assert(clips[probes[i][0]].source.startsWith('https://learningenglish.voanews.com/'));assert(externalProbe(i,'probe','prompt').includes(probes[i][1]))
 el.dataset={finished:'1'};recordCheck(i,(mask>>i)&1)
 go('home');go('diagnose');assert.equal(state.diagnostic.answers.length,i+1)
 assert(!main.innerHTML.includes('undefined'))
@@ -130,5 +130,31 @@ for(let mode=0;mode<3;mode++){coachMode=mode;go('coach');assert(!main.innerHTML.
 go('account')
 assert.equal(challengesPlus.length,24)
 for(let i=0;i<24;i++){assert.equal(challengesPlus[i].length,8);openChallenge(i);scoreTransfer(1);scoreTransfer(0);assert(!main.innerHTML.includes('undefined'));assert(!state.transfer[i].first)}
+for(let ar of [true,false]){
+ state={ar,path:0,level:'A2',minutes:15,done:{},answers:{},review:{}}
+ let clean=()=>{assert(!/undefined|NaN/.test(main.innerHTML),page+' '+main.innerHTML.match(/.{0,40}(undefined|NaN).{0,40}/)?.[0]);for(let m of main.innerHTML.matchAll(/on(?:click|change|input)="([^"]*)"/g))new Function(m[1])}
+ for(let view of ['home','learn','practiceHub','setup','myWords','shadow','urgent','progress','picks','mistakes']){go(view);clean()}
+ for(let level=0;level<6;level++)for(let interest=0;interest<7;interest++){
+ let time=[15,20,30,45,60][interest%5]
+ state.personal={level,time,interest,goal:interest%4,focus:level,format:interest%3,until:''}
+ let a=makeDaily()
+ assert.equal(a.minutes.reduce((a,b)=>a+b),time);assert.equal(Math.floor(a.target/4),level)
+ for(let step=0;step<=5;step++){state.daily={...a,step};go('session');clean()}
+ go('home');clean()
+ }
+ for(let i=0;i<library.length;i++){
+ playLesson(i);clean();assert(Number.isFinite(videoStart))
+ for(let u of library[i].units)for(let w of u.terms)assert(defineWord(w),w)
+ }
+ for(let k=0;k<scenarios.length;k++){$('#deadline').value='7';$('#situation').value='';quickPlan(k);clean()}
+ $('#situation').value='عندي مقابلة بكرة';quickPlan();assert.equal(state.urgent.days,1)
+ delete state.daily;startDaily();advanceDaily();advanceDaily();assert.equal(state.daily.step,1)
+ let c=state.daily.clip;listen(c);Object.assign($('#listenAudio'),{dataset:{started:true},playbackRate:1,pause(){}});scoreEar(clips[c].a[0]);go('session');advanceDaily();assert.equal(state.daily.step,2)
+ advanceDaily();advanceDaily();assert.equal(state.daily.step,3)
+ state.daily.response='I can do this';advanceDaily();exitAnswer(2);advanceDaily();assert.equal(state.daily.step,4);assert.equal(openErrors().length,1)
+ exitAnswer(0);advanceDaily();assert.equal(state.daily.step,5);assert.equal(openErrors().length,0)
+ go('progress');clean();assert.equal(streak(),1)
+ logCheck('drill',1,false);go('mistakes');fixErr(0);clean();repairScore(1);assert(!openErrors().length);trackWriting('I am agree');assert.equal(openErrors().length,1);fixErr(0);clean();repairScore(1)
+}
 console.log('Passed')
 `)
