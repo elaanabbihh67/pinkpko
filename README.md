@@ -2,6 +2,12 @@
 
 **Your English. Your Level. Your Path.**
 
+## [▶ Try EnglishMap Live · جرّب المنصة الآن](https://shariefabdelmonem.github.io/EnglishMap/)
+
+ابدأ من المتصفح من غير تسجيل أو تحميل واختار العربية من أعلى الصفحة وتقدمك بيتحفظ على نفس المتصفح
+
+Start without signing in or downloading anything. Your progress stays in this browser.
+
 EnglishMap is a bilingual Arabic and English self-study app for English learners. It runs without an API key, paid model, build step or account.
 
 منصة مفتوحة المصدر لتعلم الإنجليزية ذاتيا من خلال تشخيص أولي وخطة أسبوعية ومراجعة للتعبيرات وتدريبات استماع وكتابة ومحادثة
@@ -14,7 +20,7 @@ From the repository root with Python 3 installed
 python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
 
-Open [localhost](http://127.0.0.1:8080) and select العربية to switch language. Serve the contents of web/ on any static host for a device-local deployment. Only serve web/ and keep the repository root private on your web server.
+Open [localhost](http://127.0.0.1:8080) and select العربية to switch language. Serve the contents of web/ on any static host for a device-local deployment. For local hosting serve only the web/ directory. The GitHub Pages demo redirects to web/ and excludes server and test files from the build.
 
 ## Daily sessions
 
