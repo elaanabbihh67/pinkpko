@@ -1,0 +1,10 @@
+# Serve the browser demo without the optional sync server or developer files.
+exclude:
+  - worker.mjs
+  - drizzle
+  - build.cjs
+  - validate.cjs
+  - verify.mjs
+  - README.md
+  - dist
+  - node_modules
