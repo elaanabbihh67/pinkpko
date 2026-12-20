@@ -3,13 +3,27 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 const source=fs.readFileSync("web/teacher-adapter.js","utf8");
-const context={AbortController,setTimeout,clearTimeout,fetch:globalThis.fetch,console};
+const context={AbortController,Blob,setTimeout,clearTimeout,fetch:globalThis.fetch,console};
 vm.createContext(context);vm.runInContext(source,context);
 const {MockTeacherAdapter,TeacherApiAdapter}=context.EnglishMapTeacherAdapter;
 test("mock adapter returns honest text-only result",async()=>{
  const r=await new MockTeacherAdapter().submitTextTurn({mode:"smart_shadowing",text:"The proposal needs cooperation.",level:"B2",accent:"en-GB"});
  assert.equal(r.ok,true);assert.equal(r.data.pronunciation.assessmentBasis,"transcript_heuristic_fallback");assert.equal(r.data.pronunciation.confidence,0);assert.equal(r.data.pronunciation.overallScore,0);assert.ok(r.warnings.length);
 });
+
+test("audio transcription client sends a bounded recording and returns transcript",async()=>{
+ let seen;
+ const audio=new Blob([new Uint8Array(700)],{type:"audio/webm"});
+ const adapter=new TeacherApiAdapter("/api/tutor",100,async(url,options)=>{seen={url,options};return {ok:true,json:async()=>({text:"A clear English sentence.",durationSec:8})}});
+ const result=await adapter.transcribeAudio(audio,8);
+ assert.equal(result.ok,true);assert.equal(result.text,"A clear English sentence.");assert.equal(seen.url,"/api/tutor/transcribe");assert.equal(seen.options.headers["Content-Type"],"audio/webm");
+});
+test("audio transcription client reports missing server binding clearly",async()=>{
+ const adapter=new TeacherApiAdapter("/api/tutor",100,async()=>({ok:false,status:503}));
+ const result=await adapter.transcribeAudio(new Blob([new Uint8Array(700)],{type:"audio/webm"}),2);
+ assert.equal(result.ok,false);assert.match(result.messageAr,/مش متفعّلة/);
+});
+
 test("empty text is rejected before network",async()=>{
  const r=await new TeacherApiAdapter("/api/tutor",100,async()=>{throw Error("must not run")}).submitTextTurn({mode:"conversation",text:" ",level:"B1",accent:"en-US"});
  assert.equal(r.ok,false);assert.equal(r.code,"EMPTY_TEXT");
