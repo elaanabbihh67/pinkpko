@@ -72,7 +72,7 @@ async function teacherSubmit(){
   p.turns++;p.byMode[teacherMode]=(p.byMode[teacherMode]||0)+1;p.lastLevel=result.progressDelta.estimatedLevel;
   p.weakSkills=[...new Set([...(p.weakSkills||[]),...result.progressDelta.weakSkills])].slice(0,8);
   p.recent=[{mode:teacherMode,text:text,corrected:result.correction.correctedText,at:Date.now(),basis:result.pronunciation.assessmentBasis},...(p.recent||[])].slice(0,20);
-  teacherHistory.push({role:"learner",text:text},{role:"teacher",text:result.nextPrompt.text});teacherHistory=teacherHistory.slice(-12);save();render();
+  teacherHistory.push({role:"learner",text:text},{role:"teacher",text:result.nextPrompt.text});teacherHistory=teacherHistory.slice(-12);save();teacherBusy=false;render();
  }finally{teacherBusy=false}
 }
 function teacherChangeMode(mode){if(!teacherModes.some(x=>x[0]===mode))return;teacherMode=mode;teacherDraft="";teacherLast=null;render()}
