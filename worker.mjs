@@ -12,6 +12,23 @@ async function api(req,env,path){
   const row=await db.prepare('SELECT revision,payload FROM learner_progress WHERE owner=?').bind(owner).first()
   return json(row?{revision:row.revision,state:JSON.parse(row.payload)}:{revision:0})
  }
+ if(path==='/api/tutor/transcribe'&&req.method==='POST'){
+  if(req.headers.get('origin')!==new URL(req.url).origin)return json({error:'origin'},403)
+  if(!env.AI?.run)return json({error:'speech-provider-not-configured'},503)
+  const mime=(req.headers.get('content-type')||'').split(';')[0].toLowerCase()
+  if(!['audio/webm','audio/ogg','audio/mp4','audio/wav','audio/mpeg'].includes(mime))return json({error:'unsupported-audio-type'},415)
+  const declared=Number(req.headers.get('content-length')||0)
+  if(declared>5*1024*1024)return json({error:'audio-too-large'},413)
+  const bytes=new Uint8Array(await req.arrayBuffer())
+  if(bytes.length<512||bytes.length>5*1024*1024)return json({error:'invalid-audio-size'},413)
+  const durationSec=Math.max(0,Math.min(120,Number(req.headers.get('x-audio-duration')||0)))
+  try{
+   const result=await env.AI.run('@cf/openai/whisper-large-v3-turbo',{audio:bytes,task:'transcribe',language:'english',vad_filter:true})
+   const text=String(result?.text||result?.transcription_info?.text||result?.result?.text||'').trim()
+   if(!text)return json({error:'no-speech-detected'},422)
+   return json({text:text,durationSec:durationSec,provider:'cloudflare-workers-ai-whisper'})
+  }catch{return json({error:'transcription-unavailable'},502)}
+ }
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('content-type')!=='application/json')return json({},403)
  if(Number(req.headers.get('content-length'))>750000)return json({},413)
  const body=await req.json().catch(()=>null)
@@ -25,25 +42,31 @@ async function api(req,env,path){
   return saved.meta.changes?json({revision:revision+1}):json({},409)
  }
  if(path==='/api/tutor'&&req.method==='POST'){
-  if(!env.TUTOR_API_URL||!env.TUTOR_API_KEY||!env.TUTOR_MODEL)return json({error:'tutor-not-configured'},503)
-  if(!/^https:\/\//i.test(env.TUTOR_API_URL))return json({error:'invalid-provider-url'},503)
-  const {mode,text,level,accent,history=[]}=body
+  if(!env.AI?.run&&(!env.TUTOR_API_URL||!env.TUTOR_API_KEY||!env.TUTOR_MODEL))return json({error:'tutor-not-configured'},503)
+  if(!env.AI?.run&&!/^https:\/\//i.test(env.TUTOR_API_URL))return json({error:'invalid-provider-url'},503)
+  const {mode,text,level,accent,history=[],durationSec=0}=body
   const modes=['conversation','pronunciation_coach','smart_shadowing','conference_simulator','instant_correction','c1_progress']
   const levels=['A1','A2','B1','B2','C1']
-  if(!modes.includes(mode)||typeof text!=='string'||!text.trim()||text.length>1800||!levels.includes(level)||!Array.isArray(history))return json({error:'invalid-tutor-request'},400)
+  if(!modes.includes(mode)||typeof text!=='string'||!text.trim()||text.length>1800||!levels.includes(level)||!Array.isArray(history)||history.length>12||!Number.isFinite(Number(durationSec))||Number(durationSec)<0||Number(durationSec)>120||history.some(x=>!x||!['learner','teacher'].includes(x.role)||typeof x.text!=='string'||x.text.length>1800))return json({error:'invalid-tutor-request'},400)
   const system='You are EnglishMap, a precise, encouraging English teacher for an Arabic-speaking learner preparing for C1 and international policy conferences. Reply in valid JSON only, matching the TeacherTurnOutput contract: sessionId, mode, transcript {rawText,language:"en",durationSec}, correction {isNatural,correctedText,errors:[{type,span,reasonAr,betterPhrasing}],repeatPrompt}, pronunciation {overallScore,stressScore,intonationScore,connectedSpeechScore,confidence,assessmentBasis,feedback:{shouldRetry,retryTarget,howToImproveAr},phonemeFlags:[{word,issue,tipAr}]}, nextPrompt {text,difficultyLevel,audioUrl}, progressDelta {estimatedLevel,c1ReadinessPercent,weakSkills}. Error type must be grammar, vocabulary, collocation or register. Explain errors in Egyptian Arabic. Preserve meaning; avoid overformal unnatural phrases. Ask one useful next question. Be honest and specific. CRITICAL: you received transcript text, NOT audio. You cannot measure pronunciation, phonemes, stress, intonation or accent. Therefore set all pronunciation scores to 0, confidence to 0, assessmentBasis to transcript_heuristic_fallback, phonemeFlags to [], and explain in Arabic that acoustic analysis was not performed. Never claim otherwise. c1ReadinessPercent is a tentative practice estimate, not certification. mode='+mode+'. Target level='+level+'. Accent preference='+String(accent||'en-US')+'.'
-  let upstream
+  let raw
   try{
-   upstream=await fetch(env.TUTOR_API_URL,{method:'POST',headers:{'authorization':'Bearer '+env.TUTOR_API_KEY,'content-type':'application/json'},body:JSON.stringify({model:env.TUTOR_MODEL,temperature:0.3,response_format:{type:'json_object'},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({text,history:history.slice(-6)})}]})})
+   const messages=[{role:'system',content:system},{role:'user',content:JSON.stringify({text,history:history.slice(-6)})}]
+   if(env.AI?.run){
+    const completion=await env.AI.run(env.TUTOR_MODEL||'@cf/zai-org/glm-4.7-flash',{messages,temperature:0.3,max_tokens:1100})
+    raw=completion?.choices?.[0]?.message?.content||completion?.response
+   }else{
+    const upstream=await fetch(env.TUTOR_API_URL,{method:'POST',headers:{'authorization':'Bearer '+env.TUTOR_API_KEY,'content-type':'application/json'},body:JSON.stringify({model:env.TUTOR_MODEL,temperature:0.3,response_format:{type:'json_object'},messages})})
+    if(!upstream.ok)return json({error:'tutor-provider-error'},502)
+    const completion=await upstream.json().catch(()=>null)
+    raw=completion?.choices?.[0]?.message?.content
+   }
   }catch{return json({error:'tutor-provider-unavailable'},502)}
-  if(!upstream.ok)return json({error:'tutor-provider-error'},502)
-  const completion=await upstream.json().catch(()=>null)
-  const raw=completion?.choices?.[0]?.message?.content
   let result
   try{result=JSON.parse(String(raw||''))}catch{return json({error:'invalid-tutor-output'},502)}
   if(!result||typeof result!=='object'||!result.correction||!Array.isArray(result.correction.errors)||!result.nextPrompt||!result.progressDelta)return json({error:'invalid-tutor-output'},502)
   result.sessionId=crypto.randomUUID();result.mode=mode
-  result.transcript={rawText:text,language:'en',durationSec:0}
+  result.transcript={rawText:text,language:'en',durationSec:Number(durationSec)||0}
   result.pronunciation={overallScore:0,stressScore:0,intonationScore:0,connectedSpeechScore:0,confidence:0,assessmentBasis:'transcript_heuristic_fallback',feedback:{shouldRetry:false,retryTarget:'',howToImproveAr:'لم يتم تحليل الصوت الفعلي؛ النص وحده لا يقيس النطق أو مخارج الحروف أو التنغيم.'},phonemeFlags:[]}
   result.nextPrompt.difficultyLevel=levels.includes(result.nextPrompt.difficultyLevel)?result.nextPrompt.difficultyLevel:level
   result.nextPrompt.audioUrl=null
