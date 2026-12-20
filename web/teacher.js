@@ -33,6 +33,41 @@ function teacherListen(){
  r.onend=()=>{if(teacherTranscript)teacherStatus("Transcript ready. Review it, then submit.","النص جاهز؛ راجعيه وبعدها ابعتيه.")};
  try{r.start()}catch{teacherStatus("Microphone could not start.","تعذر تشغيل الميكروفون.")}
 }
+
+let teacherRecorder=null,teacherRecorderStream=null,teacherAudioChunks=[],teacherRecordStartedAt=0;
+async function teacherRecordAudio(){
+ if(teacherRecorder&&teacherRecorder.state==="recording"){teacherRecorder.stop();return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){teacherStatus("Audio recording is not supported here. Use browser dictation or type your answer.","تسجيل الصوت غير مدعوم هنا؛ استخدمي الإملاء من المتصفح أو اكتبي إجابتك.");return}
+ try{
+  teacherRecorderStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"";
+  teacherRecorder=new MediaRecorder(teacherRecorderStream,mime?{mimeType:mime}:{});
+  teacherAudioChunks=[];teacherRecordStartedAt=Date.now();
+  teacherRecorder.ondataavailable=e=>{if(e.data&&e.data.size)teacherAudioChunks.push(e.data)};
+  teacherRecorder.onerror=()=>teacherStatus("Recording failed. Check microphone permission and try again.","فشل التسجيل؛ راجعي إذن الميكروفون وحاولي تاني.");
+  teacherRecorder.onstop=async()=>{
+   const duration=(Date.now()-teacherRecordStartedAt)/1000;
+   teacherRecorderStream?.getTracks().forEach(track=>track.stop());teacherRecorderStream=null;
+   const blob=new Blob(teacherAudioChunks,{type:teacherRecorder?.mimeType||"audio/webm"});
+   teacherRecorder=null;teacherAudioChunks=[];
+   const btn=document.querySelector("#teacherRecordBtn");if(btn)btn.textContent=t("Record for AI transcription","سجّلي لتحويل الصوت لنص");
+   const Adapter=window.EnglishMapTeacherAdapter?.TeacherApiAdapter;
+   if(!Adapter){teacherStatus("Audio adapter is not loaded. Use browser dictation for now.","ملف تحويل الصوت مش جاهز؛ استخدمي الإملاء من المتصفح مؤقتًا.");return}
+   teacherStatus("Transcribing your recording…","بحوّل التسجيل لنص…");
+   const result=await new Adapter("/api/tutor",25000).transcribeAudio(blob,duration);
+   if(!result.ok){teacherStatus(result.messageAr,result.messageAr);return}
+   teacherDraft=result.text;
+   const input=document.querySelector("#teacherDraft");if(input)input.value=result.text;
+   teacherStatus("Transcript ready. Review the text, then send it for feedback.","النص جاهز. راجعيه وبعدها ابعتيه للتصحيح.");
+  };
+  teacherRecorder.start(250);
+  const btn=document.querySelector("#teacherRecordBtn");if(btn)btn.textContent=t("Stop recording","إيقاف التسجيل");
+  teacherStatus("Recording up to two minutes. Click Stop when finished. The recording is sent for transcription only after you stop.","التسجيل بحد أقصى دقيقتين. اضغطي إيقاف عند الانتهاء. التسجيل مش هيتبعت للتحويل إلا بعد الإيقاف.");
+ }catch(error){
+  teacherRecorderStream?.getTracks().forEach(track=>track.stop());teacherRecorderStream=null;
+  teacherStatus("Microphone permission was not granted or recording could not start.","لم يتم منح إذن الميكروفون أو تعذر بدء التسجيل.");
+ }
+}
 function teacherValidate(x){
  const levels=["A1","A2","B1","B2","C1"],modes=teacherModes.map(x=>x[0]),bases=["acoustic_phoneme_analysis","forced_alignment_prosody","transcript_heuristic_fallback"];
  if(!x||typeof x!=="object"||typeof x.sessionId!=="string"||!modes.includes(x.mode))return false;
@@ -85,7 +120,7 @@ function teacherPage(){
  const tabs=teacherModes.map(x=>'<button class="chip '+(teacherMode===x[0]?"primary":"")+'" onclick="teacherChangeMode(\''+x[0]+'\')">'+t(x[1],x[2])+"</button>").join("");
  const fallback=r&&r.pronunciation.assessmentBasis==="transcript_heuristic_fallback";
  let html='<section class="teacher-shell paper stack"><div class="teacher-hero"><div><span class="label">ENGLISHMAP · C1 SPEAKING LAB</span><h2>'+t("Your personal English teacher","مدرّسك الشخصي للإنجليزي")+'</h2><p>'+t("Speak, get precise feedback, repeat, and build confidence for international discussions.","اتكلمي وخدي تصحيح واضح وكرري لحد ما تبني ثقة للنقاشات الدولية")+'</p></div><div class="teacher-stats"><b>'+p.turns+'</b><small>'+t("practice turns","محاولات تدريب")+'</small><b>'+teacherEsc(p.lastLevel||teacherLevel)+'</b><small>'+t("last estimate · not certified","آخر تقدير · مش شهادة")+'</small></div></div><div class="teacher-tabs">'+tabs+'</div><div class="teacher-card stack"><div class="row between"><span class="level">'+teacherLevel+'</span><label>'+t("Target level","المستوى المستهدف")+' <select onchange="teacherLevel=this.value;render()">'+["A1","A2","B1","B2","C1"].map(x=>'<option '+(x===teacherLevel?"selected":"")+'>'+x+"</option>").join("")+'</select></label></div><label>'+t("Voice model","نموذج اللكنة")+' <select onchange="teacherAccent=this.value"><option value="en-US" '+(teacherAccent==="en-US"?"selected":"")+'>American English</option><option value="en-GB" '+(teacherAccent==="en-GB"?"selected":"")+'>British English</option></select></label>';
- html+='<div class="teacher-prompt"><small>'+t(target?"Your speaking challenge":"Conversation starter",target?"تحدي الكلام":"بداية المحادثة")+'</small><p dir="ltr">'+teacherEsc(target||prompt)+'</p><div class="row"><button onclick="teacherSpeak('+teacherArg(target||prompt)+')">'+t("Listen to model","اسمعي النموذج")+'</button><button onclick="teacherSpeak('+JSON.stringify(target||prompt)+',.78)">'+t("Slow model","اسمعي ببطء")+'</button></div></div><textarea id="teacherDraft" dir="ltr" rows="4" maxlength="1800" placeholder="'+t("Speak or type your answer…","اتكلمي أو اكتبي إجابتك…")+'" oninput="teacherDraft=this.value">'+teacherEsc(teacherDraft)+'</textarea><div class="row"><button class="primary" onclick="teacherListen()">🎙 '+t("Speak in English","اتكلمي بالإنجليزي")+'</button><button onclick="teacherSubmit()" '+(teacherBusy?"disabled":"")+'>'+t("Send for feedback","ابعتي للتصحيح")+'</button><button class="chip" onclick="teacherDraft=\'\';render()">'+t("Clear","مسح")+'</button></div><p id="teacherStatus" role="status">'+t("Browser speech recognition may use an external transcription service.","التعرف على الكلام في المتصفح قد يستخدم خدمة خارجية")+'</p></div>';
+ html+='<div class="teacher-prompt"><small>'+t(target?"Your speaking challenge":"Conversation starter",target?"تحدي الكلام":"بداية المحادثة")+'</small><p dir="ltr">'+teacherEsc(target||prompt)+'</p><div class="row"><button onclick="teacherSpeak('+teacherArg(target||prompt)+')">'+t("Listen to model","اسمعي النموذج")+'</button><button onclick="teacherSpeak('+JSON.stringify(target||prompt)+',.78)">'+t("Slow model","اسمعي ببطء")+'</button></div></div><textarea id="teacherDraft" dir="ltr" rows="4" maxlength="1800" placeholder="'+t("Speak or type your answer…","اتكلمي أو اكتبي إجابتك…")+'" oninput="teacherDraft=this.value">'+teacherEsc(teacherDraft)+'</textarea><div class="row"><button class="primary" id="teacherRecordBtn" onclick="teacherRecordAudio()">🎙 '+t("Record for AI transcription","سجّلي لتحويل الصوت لنص")+'</button><button onclick="teacherListen()">'+t("Browser dictation","إملاء المتصفح")+'</button><button onclick="teacherSubmit()" '+(teacherBusy?"disabled":"")+'>'+t("Send for feedback","ابعتي للتصحيح")+'</button><button class="chip" onclick="teacherDraft=\'\';render()">'+t("Clear","مسح")+'</button></div><p id="teacherStatus" role="status">'+t("AI transcription sends the recording to the configured server for transcription; it is not saved by this feature.","تحويل الصوت بالذكاء الاصطناعي يرسل التسجيل للسيرفر لتحويله لنص فقط؛ الميزة دي مش بتحفظ التسجيل")+'</p></div>';
  if(r){
   html+='<section class="teacher-card stack"><div class="row between"><h3>'+t("Your feedback","التصحيح")+'</h3><span class="level">'+teacherEsc(r.mode)+'</span></div><small>'+t("What you said","اللي قولتيه")+'</small><p dir="ltr">'+teacherEsc(r.transcript.rawText)+'</p><small>'+t("More natural English","الصياغة الطبيعية")+'</small><div class="teacher-answer" dir="ltr">'+teacherEsc(r.correction.correctedText)+'</div>';
   if(r.correction.errors.length)html+='<h3>'+t("Corrections explained","الأخطاء وسببها")+'</h3>'+r.correction.errors.map(x=>'<div class="teacher-error"><b>'+teacherEsc(x.span)+'</b><p>'+teacherEsc(x.reasonAr)+'</p><p dir="ltr">'+teacherEsc(x.betterPhrasing)+'</p></div>').join("");
