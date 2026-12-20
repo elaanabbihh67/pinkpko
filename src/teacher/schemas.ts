@@ -63,7 +63,7 @@ export const TeacherTurnOutputSchema = z.object({
   nextPrompt: z.object({
     text: z.string(),
     difficultyLevel: CefrLevelSchema,
-    audioUrl: z.string().url().nullable(),
+    audioUrl: z.union([z.string().url(), z.string().startsWith("/")]).nullable(),
   }),
   progressDelta: z.object({
     estimatedLevel: CefrLevelSchema,
