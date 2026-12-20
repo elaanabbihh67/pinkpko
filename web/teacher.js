@@ -50,8 +50,12 @@ function teacherFallback(text,mode){
 }
 async function teacherRequest(text,mode){
  try{
-  const response=await fetch("/api/tutor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:mode,text:text,level:teacherLevel,accent:teacherAccent,history:teacherHistory.slice(-6)})});
-  if(response.ok){const result=await response.json();if(teacherValidate(result))return result}
+  const Adapter=window.EnglishMapTeacherAdapter?.TeacherApiAdapter;
+  if(Adapter){
+   const result=await new Adapter("/api/tutor",20000).submitTextTurn({mode:mode,text:text,level:teacherLevel,accent:teacherAccent,history:teacherHistory.slice(-6)});
+   if(result.ok)return result.data;
+   teacherStatus("Online teacher unavailable; using local practice.","المدرس المتصل غير متاح؛ هنستخدم التدريب المحلي.");
+  }
  }catch{}
  if(window.LanguageModel){
   try{if(await LanguageModel.availability()==="available"){
