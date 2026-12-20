@@ -1,7 +1,7 @@
 const crypto=require('crypto').webcrypto,fs=require('fs'),assert=require('assert'),els={}
 global.document={documentElement:{},querySelector:s=>els[s]??={value:''}}
 global.window={};global.scrollTo=()=>{}
-eval(['web/data.js','web/content.js','web/studio.js','web/check.js','web/evidence.js','web/placement.js','web/solo.js','web/course.js','web/challenges.js','web/account.js','web/coach.js','web/daily.js','web/app.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
+eval(['web/data.js','web/content.js','web/studio.js','web/check.js','web/evidence.js','web/placement.js','web/solo.js','web/course.js','web/challenges.js','web/account.js','web/coach.js','web/daily.js','web/teacher.js','web/app.js'].map(x=>fs.readFileSync(x,'utf8')).join('\n')+`
 assert.equal(new Set(units.map(u=>u.id)).size,32)
 assert.equal(new Set(units.map(u=>u.yt)).size,13)
 assert.equal(units.filter(u=>u.time!=='-').length,26)
