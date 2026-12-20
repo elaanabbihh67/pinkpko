@@ -8,7 +8,7 @@
 
 Start without signing in or downloading anything. Your progress stays in this browser.
 
-EnglishMap is a bilingual Arabic and English self-study app for English learners. It runs without an API key, paid model, build step or account.
+EnglishMap is a bilingual Arabic and English self-study app for English learners. The core lessons run without an API key or paid model. The optional AI Teacher API requires a server-side provider configuration; never place provider keys in browser code.
 
 منصة مفتوحة المصدر لتعلم الإنجليزية ذاتيا من خلال تشخيص أولي وخطة أسبوعية ومراجعة للتعبيرات وتدريبات استماع وكتابة ومحادثة
 
@@ -44,15 +44,20 @@ Static mode stores answers and drafts in localStorage on the current browser. Se
 
 The optional Worker in worker.mjs is for deployments behind a trusted authentication gateway only. It trusts the gateway-supplied oai-authenticated-user-id header. Never expose it directly or trust browser-provided user IDs. The gateway must strip client identity headers and supply verified identity. Bind a D1 database as DB and apply the migration in drizzle/0000_progress.sql. The worker build embeds the client with hosted mode enabled. The hosted deployment manifest is deliberately excluded. Sync is optional and checks revisions before writes. There is no paid language model API in this repository.
 
-## Tests
+## Teacher adapter development
 
-Use Node.js 24 with no npm dependencies
+The optional typed teacher adapter uses TypeScript, Zod and esbuild. Install dependencies, then run the full checks:
 
 ```sh
-node validate.cjs
-node build.cjs
-node verify.mjs
+npm install
+npm test
 ```
+
+`npm run build` bundles the adapter into `web/teacher-adapter.js` for the existing static asset pipeline. The current `/api/tutor` endpoint receives recognised text, not raw audio. It deliberately reports pronunciation as unassessed (`transcript_heuristic_fallback`); acoustic phoneme, stress and intonation scores require a separate speech-analysis provider and are not fabricated. Provider credentials belong only in server environment variables.
+
+## Tests
+
+Use Node.js 24. The checks cover content validation, the build, storage/API isolation, static assets and the teacher adapter contract.
 
 The tests cover the learning flows, reading response patterns, weekly rollover, reviews, transfer tasks, audio ranges, asset integrity, account isolation and conflicting saves with local SQLite. Browser capabilities and real learner outcomes need separate verification.
 
