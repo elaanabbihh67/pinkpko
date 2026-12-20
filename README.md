@@ -53,7 +53,9 @@ npm install
 npm test
 ```
 
-`npm run build` bundles the adapter into `web/teacher-adapter.js` for the existing static asset pipeline. The current `/api/tutor` endpoint receives recognised text, not raw audio. It deliberately reports pronunciation as unassessed (`transcript_heuristic_fallback`); acoustic phoneme, stress and intonation scores require a separate speech-analysis provider and are not fabricated. Provider credentials belong only in server environment variables.
+`npm run build` bundles the adapter into `web/teacher-adapter.js` for the existing static asset pipeline. The optional hybrid teacher supports two Cloudflare Workers AI binding routes: `@cf/zai-org/glm-4.7-flash` for text coaching and `@cf/openai/whisper-large-v3-turbo` for user-initiated audio transcription. In the Worker deployment, add a Workers AI binding named `AI`; the code defaults to these model IDs and needs no provider API key. Cloudflare documents a shared 10,000-Neuron daily free allocation, subject to model eligibility, account limits and change; requests stop when the free allocation is exhausted unless a paid plan is enabled. Keep spending disabled unless an adult account owner explicitly approves it. The older OpenAI-compatible provider remains an optional server-only fallback.
+
+The recording control captures up to two minutes and sends the recording only after the learner presses stop. Audio is sent to the configured transcription provider and is not written to the app's progress database by this feature. The learner reviews the transcript before submitting it to the tutor. Browser speech synthesis remains the no-cost spoken-response fallback. Transcription is not pronunciation assessment: acoustic phoneme, stress and intonation scores remain unassessed (`transcript_heuristic_fallback`) and are never fabricated. The current app still does not provide full-duplex, real-time voice conversation.
 
 ## Tests
 
