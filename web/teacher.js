@@ -34,7 +34,7 @@ function teacherListen(){
  try{r.start()}catch{teacherStatus("Microphone could not start.","تعذر تشغيل الميكروفون.")}
 }
 
-let teacherRecorder=null,teacherRecorderStream=null,teacherAudioChunks=[],teacherRecordStartedAt=0;
+let teacherRecorder=null,teacherRecorderStream=null,teacherAudioChunks=[],teacherRecordStartedAt=0,teacherRecordLimitTimer=null;
 async function teacherRecordAudio(){
  if(teacherRecorder&&teacherRecorder.state==="recording"){teacherRecorder.stop();return}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){teacherStatus("Audio recording is not supported here. Use browser dictation or type your answer.","تسجيل الصوت غير مدعوم هنا؛ استخدمي الإملاء من المتصفح أو اكتبي إجابتك.");return}
@@ -46,6 +46,7 @@ async function teacherRecordAudio(){
   teacherRecorder.ondataavailable=e=>{if(e.data&&e.data.size)teacherAudioChunks.push(e.data)};
   teacherRecorder.onerror=()=>teacherStatus("Recording failed. Check microphone permission and try again.","فشل التسجيل؛ راجعي إذن الميكروفون وحاولي تاني.");
   teacherRecorder.onstop=async()=>{
+   clearTimeout(teacherRecordLimitTimer);teacherRecordLimitTimer=null;
    const duration=(Date.now()-teacherRecordStartedAt)/1000;
    teacherRecorderStream?.getTracks().forEach(track=>track.stop());teacherRecorderStream=null;
    const blob=new Blob(teacherAudioChunks,{type:teacherRecorder?.mimeType||"audio/webm"});
@@ -61,6 +62,7 @@ async function teacherRecordAudio(){
    teacherStatus("Transcript ready. Review the text, then send it for feedback.","النص جاهز. راجعيه وبعدها ابعتيه للتصحيح.");
   };
   teacherRecorder.start(250);
+  teacherRecordLimitTimer=setTimeout(()=>{if(teacherRecorder&&teacherRecorder.state==="recording"){teacherStatus("Two-minute limit reached. Transcribing…","وصلنا للحد الأقصى دقيقتين؛ جاري تحويل التسجيل.");teacherRecorder.stop()}},120000);
   const btn=document.querySelector("#teacherRecordBtn");if(btn)btn.textContent=t("Stop recording","إيقاف التسجيل");
   teacherStatus("Recording up to two minutes. Click Stop when finished. The recording is sent for transcription only after you stop.","التسجيل بحد أقصى دقيقتين. اضغطي إيقاف عند الانتهاء. التسجيل مش هيتبعت للتحويل إلا بعد الإيقاف.");
  }catch(error){
