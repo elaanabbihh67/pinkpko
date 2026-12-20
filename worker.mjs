@@ -24,6 +24,34 @@ async function api(req,env,path){
   let saved=revision===0?await db.prepare('INSERT OR IGNORE INTO learner_progress(owner,revision,payload) VALUES (?,1,?)').bind(owner,data).run():await db.prepare('UPDATE learner_progress SET revision=revision+1,payload=? WHERE owner=? AND revision=?').bind(data,owner,revision).run()
   return saved.meta.changes?json({revision:revision+1}):json({},409)
  }
+ if(path==='/api/tutor'&&req.method==='POST'){
+  if(!env.TUTOR_API_URL||!env.TUTOR_API_KEY||!env.TUTOR_MODEL)return json({error:'tutor-not-configured'},503)
+  if(!/^https:\/\//i.test(env.TUTOR_API_URL))return json({error:'invalid-provider-url'},503)
+  const {mode,text,level,accent,history=[]}=body
+  const modes=['conversation','pronunciation_coach','smart_shadowing','conference_simulator','instant_correction','c1_progress']
+  const levels=['A1','A2','B1','B2','C1']
+  if(!modes.includes(mode)||typeof text!=='string'||!text.trim()||text.length>1800||!levels.includes(level)||!Array.isArray(history))return json({error:'invalid-tutor-request'},400)
+  const system='You are EnglishMap, a precise, encouraging English teacher for an Arabic-speaking learner preparing for C1 and international policy conferences. Reply in valid JSON only, matching the TeacherTurnOutput contract: sessionId, mode, transcript {rawText,language:"en",durationSec}, correction {isNatural,correctedText,errors:[{type,span,reasonAr,betterPhrasing}],repeatPrompt}, pronunciation {overallScore,stressScore,intonationScore,connectedSpeechScore,confidence,assessmentBasis,feedback:{shouldRetry,retryTarget,howToImproveAr},phonemeFlags:[{word,issue,tipAr}]}, nextPrompt {text,difficultyLevel,audioUrl}, progressDelta {estimatedLevel,c1ReadinessPercent,weakSkills}. Error type must be grammar, vocabulary, collocation or register. Explain errors in Egyptian Arabic. Preserve meaning; avoid overformal unnatural phrases. Ask one useful next question. Be honest and specific. CRITICAL: you received transcript text, NOT audio. You cannot measure pronunciation, phonemes, stress, intonation or accent. Therefore set all pronunciation scores to 0, confidence to 0, assessmentBasis to transcript_heuristic_fallback, phonemeFlags to [], and explain in Arabic that acoustic analysis was not performed. Never claim otherwise. c1ReadinessPercent is a tentative practice estimate, not certification. mode='+mode+'. Target level='+level+'. Accent preference='+String(accent||'en-US')+'.'
+  let upstream
+  try{
+   upstream=await fetch(env.TUTOR_API_URL,{method:'POST',headers:{'authorization':'Bearer '+env.TUTOR_API_KEY,'content-type':'application/json'},body:JSON.stringify({model:env.TUTOR_MODEL,temperature:0.3,response_format:{type:'json_object'},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({text,history:history.slice(-6)})}]})})
+  }catch{return json({error:'tutor-provider-unavailable'},502)}
+  if(!upstream.ok)return json({error:'tutor-provider-error'},502)
+  const completion=await upstream.json().catch(()=>null)
+  const raw=completion?.choices?.[0]?.message?.content
+  let result
+  try{result=JSON.parse(String(raw||''))}catch{return json({error:'invalid-tutor-output'},502)}
+  if(!result||typeof result!=='object'||!result.correction||!Array.isArray(result.correction.errors)||!result.nextPrompt||!result.progressDelta)return json({error:'invalid-tutor-output'},502)
+  result.sessionId=crypto.randomUUID();result.mode=mode
+  result.transcript={rawText:text,language:'en',durationSec:0}
+  result.pronunciation={overallScore:0,stressScore:0,intonationScore:0,connectedSpeechScore:0,confidence:0,assessmentBasis:'transcript_heuristic_fallback',feedback:{shouldRetry:false,retryTarget:'',howToImproveAr:'لم يتم تحليل الصوت الفعلي؛ النص وحده لا يقيس النطق أو مخارج الحروف أو التنغيم.'},phonemeFlags:[]}
+  result.nextPrompt.difficultyLevel=levels.includes(result.nextPrompt.difficultyLevel)?result.nextPrompt.difficultyLevel:level
+  result.nextPrompt.audioUrl=null
+  result.progressDelta.estimatedLevel=levels.includes(result.progressDelta.estimatedLevel)?result.progressDelta.estimatedLevel:level
+  result.progressDelta.c1ReadinessPercent=Math.max(0,Math.min(100,Number(result.progressDelta.c1ReadinessPercent)||0))
+  result.progressDelta.weakSkills=Array.isArray(result.progressDelta.weakSkills)?result.progressDelta.weakSkills.slice(0,8):[]
+  return json(result)
+ }
  return json({},404)
 }
 export default {async fetch(req,env){
