@@ -1,3 +1,4 @@
+require('esbuild').buildSync({entryPoints:['src/teacher/adapter.ts'],outfile:'web/teacher-adapter.js',bundle:true,platform:'browser',format:'iife',globalName:'EnglishMapTeacherAdapter',target:['es2020']})
 const fs=require('fs')
 let assets={}
 for(let file of fs.readdirSync('web',{recursive:true}))if(fs.statSync('web/'+file).isFile()){
