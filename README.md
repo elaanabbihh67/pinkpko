@@ -22,7 +22,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 
 Open [localhost](http://127.0.0.1:8080) and select العربية to switch language. Serve the contents of web/ on any static host for a device-local deployment. For local hosting serve only the web/ directory. The GitHub Pages demo redirects to web/ and excludes server and test files from the build.
 
-## Daily sessions
+## Focused shadowing and conference-English practice\n\nThe Shadowing Lab adds American and British speech playback, adjustable playback speed, sentence-by-sentence repetition, and speech-to-text comparison where the browser supports it. The comparison checks recognised words only; it is not a phonetic pronunciation assessment. The speaking coach includes conference-panel, diplomatic-reception and policy-negotiation role-plays. Generated coaching feedback still depends on the browser's built-in LanguageModel being available; otherwise the app uses guided dialogue and limited rule-based writing checks.\n\n## Daily sessions
 
 Choose your goal, skill, interest and time or start with a diagnostic. Resume today's five steps from Home. Practice includes short plans for interviews, travel, hotels, meetings and exams. Save phrases from the video library and retry missed checks from Practice. Progress distinguishes self-reviewed work from correct choices.
 
